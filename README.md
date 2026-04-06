@@ -9,8 +9,9 @@ Structure and scripts that allow for quick, multithreaded tlusty and cloudy runs
 5. Follow the set up instructions on the Cloudy github wiki. Name the top level directory "c25.00"
 6. Move the "tlusty_runs" folder from the "tlusty+cloudy" directory into the "tlusty205" directory
 7. Move the "cloudy_runs" folder from the "tlusty+cloudy" directory into the "c25.00" directory
-8. Ensure that the three folders ("tlusty205" , "c25.00" , "tlusty+cloudy") are in your home directory
-9. Ensure your python environment has all the modules used by the scripts. They are all at the top of each script, so just open them up and check
+8. There are some "DELETEME" files in those folders. Make sure you go through each folder and delete them
+9. Ensure that the three folders ("tlusty205" , "c25.00" , "tlusty+cloudy") are in your home directory
+10. Ensure your python environment has all the modules used by the scripts. They are all at the top of each script, so just open them up and check
 
 ## Running the Code
 This code can automatically handle any Dark Star in a mass range from 1e5 to 1e7 solar masses, both Capture and AC. TLUSTY creates a SED for the star, and Cloudy then simulates a 100 pc hydrogen nebula around it. (To alter that stromgren radius, go to line 208 in "cloudy_auto.py" and change the 100 to your desired number of parsecs)
