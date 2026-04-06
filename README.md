@@ -2,7 +2,7 @@
 Structure and scripts that allow for quick, multithreaded tlusty and cloudy runs.
 
 ## Set-up
-1. Download and unzip files from github
+1. Download and unzip the file from github. Name the top level directory "tlusty+cloudy"
 2. Download TLUSTY version 205 from a repository. Here's one https://github.com/gabraganca/tlusty
 3. Follow the set up instructions in the Tlusty manual. Name the top level directory "tlusty205"
 4. Download Cloudy version C25. Here's the link https://gitlab.nublado.org/cloudy/cloudy
