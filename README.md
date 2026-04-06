@@ -19,8 +19,9 @@ If you want to run both tlusty and cloudy in sequence:
 1. Find the input file in the "tlusty+cloudy" folder
 2. On the first line write the log10 solar masses' of the stars you want to simulate, separated by spaces e.g. 5 5.5 6 6.2
 3. On the second line write the corresponding Dark Star type for the mass above, separated by spaces e.g. AC AC Capture AC
-4. Run "tlusty+cloudy.py"
-5. Outputs will be in the corresponding "auto_outputs" folder in each directory, and graphs will be in the corresponding "plots" folder
+4. An example of how this should look will be in the downloaded files
+5. Run "tlusty+cloudy.py"
+6. Outputs will be in the corresponding "auto_outputs" folder in each directory, and graphs will be in the corresponding "plots" folder
 
 If you just want to only run tlusty by itself, run the "tlusty_only.py" script instead of the "tlusty+cloudy.py" script
 
