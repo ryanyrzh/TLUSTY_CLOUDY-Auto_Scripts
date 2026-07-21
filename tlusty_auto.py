@@ -15,10 +15,8 @@ ctx = mp.get_context("fork")
 
 from paths import TLUSTY_DIR
 os.environ["TLUSTY"] = str(TLUSTY_DIR)
+from constants import SPEED_OF_LIGHT, SIGMA_SB
 
-# constants
-sigma_sb = 5.670374419e-5
-c_cm_s    = 3e10
 
 RTLUSTY = TLUSTY_DIR / "RTlusty"
 _TLUSTY_RUNS = Path(__file__).resolve().parent / "tlusty_runs"
@@ -122,9 +120,9 @@ def graph():
             tmp = t.name
         data = np.loadtxt(tmp, usecols=(0,1))
         hz, Hn = data[:,0], data[:,1]
-        lam = c_cm_s / hz
+        lam = SPEED_OF_LIGHT / hz
         # multiplies by 4pi because tlusty gives output in eddington flux, which divides by 4pi for some reason
-        F = Hn * (c_cm_s / lam**2) * 4 * math.pi
+        F = Hn * (SPEED_OF_LIGHT / lam**2) * 4 * math.pi
         return lam, F
 
     # pairs each run with its effective T and log(g)
@@ -152,7 +150,7 @@ def graph():
         plt.loglog(lam, F, linestyle=style, label=f'T={T}K log g={g}')
         # integrates the flux and compares to the stefan-boltzman to check if correct
         integ = np.trapezoid(F, x=lam)
-        print(f'T={T} log g={g} → ∫F dλ={integ:.3e} σT⁴={sigma_sb*T**4:.3e}')
+        print(f'T={T} log g={g} → ∫F dλ={integ:.3e} σT⁴={SIGMA_SB*T**4:.3e}')
         plt.xlabel('Wavelength λ (cm)')
         plt.ylabel('Flux (erg s⁻¹ cm⁻² cm⁻¹)')
         type = 'AC'

@@ -15,9 +15,7 @@ import multiprocessing as mp
 ctx = mp.get_context("fork")
 from paths import CLOUDY_EXE, CLOUDY_DATA
 
-# constants
-c = 2.99792458e10
-sigma = 5.670374419e-5
+from constants import *
 
 _TLUSTY_RUNS = Path(__file__).resolve().parent / "tlusty_runs"
 TLUSTY_OUTS = _TLUSTY_RUNS / "auto_output"
@@ -160,14 +158,14 @@ def load_and_compute(path, temp, mass):
     # grabs wavelengths and flux and returns them
     data = np.loadtxt(tmp_path, usecols=(0,1))
     nu = data[:,0]
-    lam = c / nu
+    lam = SPEED_OF_LIGHT / nu
     nuH_nu = data[:,1]
     H_nu = nuH_nu / nu
     if abs(51000-temp) < 1:
-        flux = H_nu * (c / lam**2) * 4 * math.pi / (1e7/mass)
+        flux = H_nu * (SPEED_OF_LIGHT / lam**2) * 4 * math.pi / (1e7/mass)
     else:
         # multiply by 4 pi because tlusty outputs in eddington flux
-        flux = H_nu * (c / lam**2) * 4 * math.pi
+        flux = H_nu * (SPEED_OF_LIGHT / lam**2) * 4 * math.pi
     return lam, flux
 
 # template for the input files, used later
@@ -187,32 +185,26 @@ save continuum ".con" units centimeter
 
 # calculates the hydrogen density of the nebula based on the stromgren radius.
 def get_hden(lam, F, r):
-    nu = c / lam
+    # TODO: add docstring
+    nu = SPEED_OF_LIGHT / lam * PLANCK_CONSTANT
     
-    Fnu = F * lam**2 / c
+    Fnu = F * lam**2 / SPEED_OF_LIGHT
     Lnu = 4 * np.pi * r**2 * Fnu
-    
-    h = 6.62607015e-27
-    eV_to_erg = 1.60218e-12
-    nu0 = 13.6 * eV_to_erg / h
 
     order = np.argsort(nu)        
     nu  = nu[order]
     Lnu = Lnu[order]
     
-    mask = nu >= nu0
+    mask = nu >= NU0
     nu_cut = nu[mask]
     Lnu_cut = Lnu[mask]
 
-    integrand = Lnu_cut / (h * nu_cut)  
+    integrand = Lnu_cut / (PLANCK_CONSTANT * nu_cut)
     Q_H = np.trapezoid(integrand, nu_cut)
-
-    rstrom = 100 * 3.086e+18
-    alpha = 2.6e-13
     
-    hden = np.sqrt((3*Q_H) / (4 * np.pi * alpha * rstrom**3))
-    h = np.log10(hden)
-    return h
+    hden = np.sqrt((3*Q_H) / (4 * np.pi * ALPHA * RSTROM**3))
+    log_hden = np.log10(hden)
+    return log_hden
 
 # does what it says
 def create_input(outputs, radii, temps, masses, types):
