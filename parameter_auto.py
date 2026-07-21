@@ -13,14 +13,14 @@ from pathlib import Path
 from string import Template
 import multiprocessing as mp
 
-# sets up filepaths
-INPUT = Path.home() / "tlusty+cloudy" 
-TLUSTY_INPUT = Path.home() / "tlusty205" / "tlusty_runs" / "auto_input" / "input"
-CLOUDY_INPUT = Path.home() / "c25.00" / "cloudy_runs" / "auto_input" / "input"
+_WORKSPACE = Path(__file__).resolve().parent
+INPUT_FILE = _WORKSPACE / "input"
+TLUSTY_INPUT = _WORKSPACE / "tlusty_runs" / "auto_input" / "input"
+CLOUDY_INPUT = _WORKSPACE / "cloudy_runs" / "auto_input" / "input"
 
 # extracts mass and type pairs from input fi;e
 def read_input(filename):
-    filename = os.path.join(INPUT, filename)
+    filename = INPUT_FILE if filename is None else filename
     with open(filename, 'r') as file:
         content = file.readlines()
     masses, types = content[0], content[1]

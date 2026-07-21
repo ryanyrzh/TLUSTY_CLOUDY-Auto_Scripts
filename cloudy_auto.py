@@ -13,20 +13,23 @@ from string import Template
 from astropy import constants as const, units as u
 import multiprocessing as mp
 ctx = mp.get_context("fork")
+from paths import CLOUDY_EXE, CLOUDY_DATA
 
 # constants
 c = 2.99792458e10
 sigma = 5.670374419e-5
 
-# sets file paths
-TLUSTY_OUTS = Path.home() / "tlusty205" / "tlusty_runs" / "auto_output"
-BASE = Path.home() / "c25.00"
-RUNS = BASE / "cloudy_runs" / "auto"
-SED_MAKER  =  BASE / "cloudy_runs" / "auto_sed_maker"
-INPUT  =  BASE / "cloudy_runs" / "auto_input"
-OUTPUT  =  BASE / "cloudy_runs" / "auto_output"
-EXE  = BASE / "source" / "cloudy.exe"
-PLOTS = BASE / "cloudy_runs" / "plots"
+_TLUSTY_RUNS = Path(__file__).resolve().parent / "tlusty_runs"
+TLUSTY_OUTS = _TLUSTY_RUNS / "auto_output"
+
+_CLOUDY_RUNS = Path(__file__).resolve().parent / "cloudy_runs"
+RUNS = _CLOUDY_RUNS / "auto"
+SED_MAKER = _CLOUDY_RUNS / "auto_sed_maker"
+INPUT = _CLOUDY_RUNS / "auto_input"
+OUTPUT = _CLOUDY_RUNS / "auto_output"
+PLOTS = _CLOUDY_RUNS / "plots"
+
+INPUT_FILE = Path(__file__).resolve().parent / "input"
 
 # grabs DS params and preps for sed making
 def get_params():
@@ -131,8 +134,7 @@ def create_runfolder_and_sed(outputs):
     shutil.rmtree(SED_MAKER) 
 
 def get_types():
-    filename = Path.home() / "tlusty+cloudy" / "input"
-    with open(filename, 'r') as file:
+    with open(INPUT_FILE, 'r') as file:
         content = file.readlines()
     masses, types = content[0], content[1]
 
@@ -245,7 +247,7 @@ def process(output):
     # sets directory
     workdir = RUNS / f"{output.stem}"
     # multithreaded processing readying
-    subprocess.run([EXE, f"{output.stem}.in"], cwd=workdir, check=True,
+    subprocess.run([CLOUDY_EXE, f"{output.stem}.in"], cwd=workdir, check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     # moves outputs to new folder, cleans out for future runs
     shutil.move(workdir / f"{output.stem}.con", OUTPUT / f"{output.stem}.con")

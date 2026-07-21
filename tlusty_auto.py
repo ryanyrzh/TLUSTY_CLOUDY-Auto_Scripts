@@ -13,20 +13,19 @@ from string import Template
 import multiprocessing as mp
 ctx = mp.get_context("fork")
 
-# sets environment variable needed for tlusty, set manually as "export $TLUSTY=~/tlusty205"
-os.environ["TLUSTY"] = os.path.expanduser("~/tlusty205")
+from paths import TLUSTY_DIR
+os.environ["TLUSTY"] = str(TLUSTY_DIR)
 
 # constants
 sigma_sb = 5.670374419e-5
 c_cm_s    = 3e10
 
-# setting up filepaths
-BASE     = Path.home() / "tlusty205"
-RUNS = BASE / "tlusty_runs" / "auto"
-OUT  = BASE / "tlusty_runs" / "auto_output"
-RTLUSTY  = BASE / "RTlusty"
-INPUT  =  BASE / "tlusty_runs" / "auto_input"
-PLOTS = BASE / "tlusty_runs" / "plots"
+RTLUSTY = TLUSTY_DIR / "RTlusty"
+_TLUSTY_RUNS = Path(__file__).resolve().parent / "tlusty_runs"
+RUNS = _TLUSTY_RUNS / "auto"
+INPUT = _TLUSTY_RUNS / "auto_input"
+OUTPUT = _TLUSTY_RUNS / "auto_output"
+PLOTS = _TLUSTY_RUNS / "plots"
 
 # template for the input files needed by tlusty
 INPUT_TEMPLATE = Template("""\
@@ -70,8 +69,8 @@ def make_inputs(Teff: float, logg: float, mass: float):
     run_dir.mkdir(parents=True, exist_ok=True)
     STEPS = {
         '1.5': ('T', 'T', '100', ''),
-        '2.5': ('F', 'F', '100', BASE / 'tlusty_runs' / 'params.p'),
-        '3.5': ('F', 'F', '0', BASE / 'tlusty_runs' / 'params.p'),
+        '2.5': ('F', 'F', '100', _TLUSTY_RUNS / 'params.p'),
+        '3.5': ('F', 'F', '0', _TLUSTY_RUNS / 'params.p'),
     }
     # creates the three files for each step in a tlusty run
     for suffix, (lte_flag, ltgray_flag, ilvlin_val, params) in STEPS.items():
@@ -79,7 +78,7 @@ def make_inputs(Teff: float, logg: float, mass: float):
         if suffix == '2.5' and Teff < 12000:
             params = ''
         if suffix == '3.5' and Teff < 12000:
-            params = BASE / 'tlusty_runs' / 'coolp.p'
+            params = _TLUSTY_RUNS / 'coolp.p'
         content = INPUT_TEMPLATE.substitute(
             Teff=Teff,
             logg=logg,
@@ -102,7 +101,7 @@ def process(T, g, m):
         subprocess.run([RTLUSTY, *args], cwd=workdir, check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     # moves final output file and deletes the temporary folder
-    shutil.move(RUNS / f'{T}_{g}_{m}/3.13', OUT / f'{T}_{g}_{m}.sed')
+    shutil.move(RUNS / f'{T}_{g}_{m}/3.13', OUTPUT / f'{T}_{g}_{m}.sed')
     shutil.rmtree(RUNS / f'{T}_{g}_{m}')
 
 # packages the input maker and processer together
@@ -130,13 +129,13 @@ def graph():
 
     # pairs each run with its effective T and log(g)
     file_paths, temps, loggs, masses = [], [], [], []
-    for item in os.listdir(OUT):
+    for item in os.listdir(OUTPUT):
         if item == '.DS_Store':
             continue
         temps.append(float((item.split('_'))[0]))
         loggs.append(float((item.split('_'))[1]))
         masses.append((((item.split('_'))[2]).split('.se'))[0])
-        full_path = os.path.join(OUT, item)
+        full_path = os.path.join(OUTPUT, item)
         if os.path.isfile(full_path):
             file_paths.append(full_path)
 

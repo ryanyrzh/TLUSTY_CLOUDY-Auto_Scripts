@@ -12,17 +12,16 @@ from pathlib import Path
 from string import Template
 import multiprocessing as mp
 
-base_dir = Path.home()
+_WORKSPACE = Path(__file__).resolve().parent
 
 # creates the inputs
-subprocess.run([sys.executable, str(base_dir / "tlusty+cloudy" / "parameter_auto.py")])
+subprocess.run([sys.executable, str(_WORKSPACE / "parameter_auto.py")])
 
 # clears past tlusty outputs
 subprocess.run(
-    ["find", str(base_dir / "tlusty205/tlusty_runs/auto_output"), "-mindepth", "1", "-delete"],
+    ["find", str(_WORKSPACE / "tlusty_runs" / "auto_output"), "-mindepth", "1", "-delete"],
     check=True
 )
 
 # runs tlusty
-subprocess.run([sys.executable, str(base_dir / "tlusty+cloudy" / "tlusty_auto.py")])
-
+subprocess.run([sys.executable, str(_WORKSPACE / "tlusty_auto.py")])
