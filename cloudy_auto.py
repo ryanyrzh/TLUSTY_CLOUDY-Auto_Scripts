@@ -238,9 +238,12 @@ def create_input(outputs, radii, temps, masses, types):
 def process(output):
     # sets directory
     workdir = RUNS / f"{output.stem}"
-    # multithreaded processing readying
+    # search for .sed
+    env = os.environ.copy()
+    data_path = env.get("CLOUDY_DATA_PATH", str(CLOUDY_DATA))
+    env["CLOUDY_DATA_PATH"] = f"{workdir.resolve()}{os.pathsep}{data_path}"
     subprocess.run([CLOUDY_EXE, f"{output.stem}.in"], cwd=workdir, check=True,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
     # moves outputs to new folder, cleans out for future runs
     shutil.move(workdir / f"{output.stem}.con", OUTPUT / f"{output.stem}.con")
     shutil.rmtree(workdir)
