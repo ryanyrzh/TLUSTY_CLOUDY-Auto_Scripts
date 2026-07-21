@@ -1,16 +1,10 @@
-''' This script just runs all the commands for a full run through. I got tired of copy-pasting all these commands one after another, so I put this together. '''
+'''
+Full run through of tlusty+cloudy.
+'''
 
-import numpy as np
-import matplotlib.pyplot as plt
-import tempfile
 import subprocess
 import sys
-import os
-import shutil
-import math
 from pathlib import Path
-from string import Template
-import multiprocessing as mp
 
 _WORKSPACE = Path(__file__).resolve().parent
 

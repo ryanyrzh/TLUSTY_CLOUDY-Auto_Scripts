@@ -1,17 +1,19 @@
-''' This script is for creating the inputs necessary to run both tlusty and cloudy. It requires its own tlusty+cloudy input, which is just a text document with 2 lines. The top line are the masses, and the bottom are the type of dark star (AC or Capture). The index in each row should match for each star, so the first entry in both rows is the mass and type for the first star, etc. The code then works by takng the mass, and then finding the correct temp, logg, and radii for that mass. It does this through a linear interpolation code snippet that I got from Shafaat Mahmud. It takes the given mass, sees what it has to scale by to get that mass from a known mass, and then scales the rest of the values. And all the values have the log taken so the linear interpolation does work. After it gets the values, it makes the tlusty and cloudy inputs. '''
+''' 
+This script is for creating the inputs necessary to run both tlusty and cloudy.
+It requires its own tlusty+cloudy input, which is just a text document with 2 lines. 
+The top line are the masses in log M_sun, 
+and the bottom are the type of dark star (AC or Capture). 
+The code then works by takng the mass, and then finding the correct temp, logg, and radii for that mass. 
+It does this through a linear interpolation code snippet that I got from Shafaat Mahmud. 
+It takes the given mass, sees what it has to scale by to get that mass from a known mass, and then scales the rest of the values. 
+And all the values have the log taken so the linear interpolation does work. 
+After it gets the values, it makes the tlusty and cloudy inputs. 
+'''
 
+import os
+from pathlib import Path
 import numpy as np
 from scipy.interpolate import interp1d
-import matplotlib.pyplot as plt
-import tempfile
-import subprocess
-import sys
-import os
-import shutil
-import math
-from pathlib import Path
-from string import Template
-import multiprocessing as mp
 
 _WORKSPACE = Path(__file__).resolve().parent
 INPUT_FILE = _WORKSPACE / "input"

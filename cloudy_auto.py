@@ -1,20 +1,20 @@
-''' This script does all the processing and running for cloudy. It grabs the outputs from tlusty and converts them into a usuable form that cloudy will accept. It also matches them with the radii and other parameters from the input file. It then creates the specific input file for each star, as well as running cloudy on them in their own folder. It then collects the outputs in one folder and makes graphs with them. '''
+'''
+Run Cloudy with TLUSTY outputs and plot.
+'''
 
-import numpy as np
-import matplotlib.pyplot as plt
 import tempfile
 import subprocess
-import sys
 import os
 import shutil
 import math
 from pathlib import Path
 from string import Template
-from astropy import constants as const, units as u
 import multiprocessing as mp
+import numpy as np
+import matplotlib.pyplot as plt
 ctx = mp.get_context("fork")
-from paths import CLOUDY_EXE, CLOUDY_DATA
 
+from paths import CLOUDY_EXE, CLOUDY_DATA
 from constants import *
 
 _TLUSTY_RUNS = Path(__file__).resolve().parent / "tlusty_runs"

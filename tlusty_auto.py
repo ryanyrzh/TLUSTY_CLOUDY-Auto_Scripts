@@ -1,16 +1,17 @@
-''' This script does all the processing for running Tlusty. It takes the inputs, either manually created or from the parameter_auto script. It then creates the input files needed to run tlusty, in which theres a three step process for each star. Each run happens within its own folder. After they are all done, the outputs get sent to the output folder for collection, and they're also graphed. '''
+'''
+Run TLUSTY in a 3-step sequence and plot emergent flux (.13 file).
+'''
 
-import numpy as np
-import matplotlib.pyplot as plt
 import tempfile
 import subprocess
-import sys
 import os
 import shutil
 import math
 from pathlib import Path
 from string import Template
 import multiprocessing as mp
+import numpy as np
+import matplotlib.pyplot as plt
 ctx = mp.get_context("fork")
 
 from paths import TLUSTY_DIR
