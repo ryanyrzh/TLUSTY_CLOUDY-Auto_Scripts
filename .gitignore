@@ -1,1 +1,4 @@
 .venv/
+tlusty_runs/
+cloudy_runs/
+__pycache__/
