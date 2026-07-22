@@ -20,7 +20,7 @@ INPUT_FILE = _WORKSPACE / "input"
 TLUSTY_INPUT = _WORKSPACE / "tlusty_runs" / "auto_input" / "input"
 CLOUDY_INPUT = _WORKSPACE / "cloudy_runs" / "auto_input" / "input"
 
-# extracts mass and type pairs from input fi;e
+# extracts mass and type pairs from input file
 def read_input(filename):
     filename = INPUT_FILE if filename is None else filename
     with open(filename, 'r') as file:
@@ -54,6 +54,7 @@ def write_inputs(m, t):
         # logic for AC stars
         if type == 'AC':
             # masses, radii, loggs, temps for 3 base stars
+            # TODO: make these configurable
             Masses = np.log10(np.array([10**5, 10**6, 10**7]))#in terms of 10^5
             Radius = np.log10(np.array([5.83e+14, 9.12e+14, 1.45e+15]))
             Log_gs = np.log10(10**np.array([1.591, 2.202, 2.8]))
