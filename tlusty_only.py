@@ -6,14 +6,14 @@ from pathlib import Path
 
 _WORKSPACE = Path(__file__).resolve().parent
 
-# creates the inputs
+# create inputs
 subprocess.run([sys.executable, str(_WORKSPACE / "parameter_auto.py")])
 
-# clears past tlusty outputs
+# Clear past tlusty outputs
 subprocess.run(
     ["find", str(_WORKSPACE / "tlusty_runs" / "auto_output"), "-mindepth", "1", "-delete"],
     check=True
 )
 
-# runs tlusty
+# Run tlusty
 subprocess.run([sys.executable, str(_WORKSPACE / "tlusty_auto.py")])

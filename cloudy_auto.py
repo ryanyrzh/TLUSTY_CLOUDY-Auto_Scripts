@@ -29,16 +29,17 @@ PLOTS = _CLOUDY_RUNS / "plots"
 
 INPUT_FILE = Path(__file__).resolve().parent / "input"
 
-# grabs DS params and preps for sed making
 def get_params():
-    # copies tlusty outputs
+    '''
+    Get DS parameters in preparation for sed making.
+    '''
     try:
-        shutil.rmtree(SED_MAKER)
+        shutil.rmtree(SED_MAKER) # TODO: redo logic
     except Exception:
         pass
     shutil.copytree(TLUSTY_OUTS, SED_MAKER)
     
-    # makes a list of the output file paths and each star's temp and log(g)
+    # Generate output file paths and extract parameters
     outputs, temps, loggs, masses = [], [], [], []
     for item in os.listdir(SED_MAKER):
         if not item.endswith('.sed'):  # skip junk files/folders
@@ -56,7 +57,7 @@ def get_params():
         if full_path.is_file():
             outputs.append(full_path)
     
-    # grabs temps, log(g), and radii for the stars from the input file
+    # Retrieve parameters from input file
     input_path = os.path.join(INPUT, "input")
     with open(input_path, 'r') as file:
         content = file.readlines()
@@ -65,8 +66,10 @@ def get_params():
     radii  = [float(x) for x in content[2].split()]
     masses2 = [float(x) for x in content[3].split()]
     
-    # reorders the first list to match the second list’s order so everything follows the order in the input file
     def make_key(t, g, m):
+        '''
+        Conform to the naming convention of the input file.
+        '''
         return f"{t:.1f}_{g:.6f}_{m:.1f}"
 
     lookupo = {make_key(t, g, m): o for t, g, m, o in zip(temps, loggs, masses, outputs)}
@@ -83,28 +86,25 @@ def get_params():
         
     
     return ctemps, cloggs, coutputs, cradii, cmasses
-
     
-# does what it says
 def create_runfolder_and_sed(outputs):
     for output in outputs:
-        # sets variables for files and destinations
         run_folder = Path(RUNS / f"{output.stem}")
         run_folder.mkdir(exist_ok=True)
         sed_path = run_folder / f"{output.stem}.sed"
 
-        # complicated loop to convert tlusty output into a sed that cloudy will accept
+        # Format tlusty output sed to be used for cloudy input
         seen = set()
         first = True
         frequencies, fluxes = [], []
-        # opens tlusty input and sed output
+        # Open tlusty input and sed output
         with open(output) as fin, open(sed_path, 'w') as fout:
             for line in fin:
                 cols = line.split()
-                # ignores lines that aren't the data
+                # Ignore lines that aren't data
                 if len(cols) < 2:
                     continue
-                # replaces the D with e for sci not
+                # Display in scientific notation
                 f_str = cols[0].replace('D','e')
                 fl_str = cols[1].replace('D','e')
                 try:
@@ -114,7 +114,7 @@ def create_runfolder_and_sed(outputs):
                     continue
                 nu = freq
                 nu_key = f"{nu:.6e}"
-                # cloudy doesn't like it when frequencies are repeated, which tlusty does, so we skip those lines. Does not make a difference
+                # Skip repeated frequencies from tlusty output, which cloudy doesn't like
                 if nu_key in seen:
                     continue
                 if flux <= 0:
@@ -122,16 +122,19 @@ def create_runfolder_and_sed(outputs):
                 seen.add(nu_key)
                 frequencies.append(nu)
                 fluxes.append(flux)
-                # adds on some keywords that cloudy needs
+                # Add cloudy keywords
                 if first:
                     fout.write(f"{nu_key} {nu*flux:.6e} nuFnu extrapolate units Hz\n")
                     first = False
                 else:
                     fout.write(f"{nu_key} {nu*flux:.6e}\n")
-    # cleans up the temp folders
+    # Clean up temp folders
     shutil.rmtree(SED_MAKER) 
 
 def get_types():
+    '''
+    Parse input file for DS masses and types.
+    '''
     with open(INPUT_FILE, 'r') as file:
         content = file.readlines()
     masses, types = content[0], content[1]
@@ -145,9 +148,10 @@ def get_types():
     
     return types
     
-# grabs out the DS params for later
 def load_and_compute(path, temp, mass):
-    # grabs file
+    '''
+    Compute wavelength and flux from tlusty output sed.
+    '''
     path = RUNS / f"{path.stem}" / f"{path.stem}.sed"
     with open(path, 'r') as f:
         corrected = [line.replace('D', 'e') for line in f]
@@ -155,20 +159,18 @@ def load_and_compute(path, temp, mass):
         tmp.writelines(corrected)
         tmp_path = tmp.name
 
-    # grabs wavelengths and flux and returns them
     data = np.loadtxt(tmp_path, usecols=(0,1))
     nu = data[:,0]
     lam = SPEED_OF_LIGHT / nu
     nuH_nu = data[:,1]
     H_nu = nuH_nu / nu
+    # 4pi factor is because tlusty outputs Eddington flux
     if abs(51000-temp) < 1:
         flux = H_nu * (SPEED_OF_LIGHT / lam**2) * 4 * math.pi / (1e7/mass)
     else:
-        # multiply by 4 pi because tlusty outputs in eddington flux
         flux = H_nu * (SPEED_OF_LIGHT / lam**2) * 4 * math.pi
     return lam, flux
 
-# template for the input files, used later
 INPUT_TEMPLATE = Template("""\
 title typical input stream
 table SED $sed
@@ -183,9 +185,14 @@ set nFnu diffuse outward
 save continuum ".con" units centimeter
 """)
 
-# calculates the hydrogen density of the nebula based on the stromgren radius.
 def get_hden(lam, F, r):
-    # TODO: add docstring
+    '''
+    Calculate the hydrogen density of the nebula based on the stromgren radius.
+
+    :param lam: Wavelength
+    :param F: Flux
+    :param r: Radius
+    '''
     nu = SPEED_OF_LIGHT / lam * PLANCK_CONSTANT
     
     Fnu = F * lam**2 / SPEED_OF_LIGHT
@@ -206,13 +213,12 @@ def get_hden(lam, F, r):
     log_hden = np.log10(hden)
     return log_hden
 
-# does what it says
 def create_input(outputs, radii, temps, masses, types):
-    # iterates through each sed and its radii
-    masses = [10 ** m for m in masses]
+    '''
+    Generate input files for Cloudy.
+    '''
+    masses = [10 ** m for m in masses] # TODO: use numpy? (project-wide)
     for output, radius, temp, mass in zip(outputs, radii, temps, masses):
-        # grabs the wavelength and flux, then gets the luminosity
-        # and radii ready for the file
         lam, F = load_and_compute(output, temp, mass)
         bol_flux = np.trapezoid(F, x=lam)
         log_r = np.log10(radius)
@@ -222,7 +228,7 @@ def create_input(outputs, radii, temps, masses, types):
         
         hden = get_hden(lam, F, radius) 
 
-        # creates input file using template above
+        # Generate input file
         input_text = INPUT_TEMPLATE.substitute(
             sed=sed,
             L=log_L,
@@ -234,42 +240,41 @@ def create_input(outputs, radii, temps, masses, types):
         with open(input_file, "w") as f:
             f.write(input_text)
 
-# runs cloudy
 def process(output):
-    # sets directory
+    '''
+    Run Cloudy.
+    '''
     workdir = RUNS / f"{output.stem}"
-    # search for .sed
+    # Search for .sed
     env = os.environ.copy()
     data_path = env.get("CLOUDY_DATA_PATH", str(CLOUDY_DATA))
     env["CLOUDY_DATA_PATH"] = f"{workdir.resolve()}{os.pathsep}{data_path}"
     subprocess.run([CLOUDY_EXE, f"{output.stem}.in"], cwd=workdir, check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
-    # moves outputs to new folder, cleans out for future runs
+    # Move output to output dir and delete temporary folder
     shutil.move(workdir / f"{output.stem}.con", OUTPUT / f"{output.stem}.con")
     shutil.rmtree(workdir)
 
-# grabs output data from cloudy files
+# Grab output data from cloudy files
 def parse_file(fp, start=0, end=None):
-    # converts to sci not
+    # For numerical entries
     def get_num(p, idx):
         try:
             return float(p[idx].replace('D', 'e'))
         except (IndexError, ValueError):
             return 0.0
-
-    # grabs value
+    # For atom species
     def get_str(p, idx):
         try:
             return p[idx]
         except IndexError:
             return ""
 
-    # grabs wavelengths, incident flux, emitted flux,
-    # and the emission line's atom and ion
+    # Parse out wavelengths, incident flux, emitted flux, and the emission line's atom and ion
     wl, inc, em, atom, number = [], [], [], [], []
     with open(fp) as f:
         content = f.read().split("###########################")
-        # get the last non-empty chunk
+        # Get the last non-empty chunk
         for chunk in reversed(content):
             chunk = chunk.strip()
             if chunk:
@@ -299,23 +304,23 @@ def parse_file(fp, start=0, end=None):
         np.array(number),
     )
 
-
-# graphs the cloudy output
 def graph(output, temp, logg, mass, type):
-    # grabs output and all the data
+    '''
+    Parse cloudy output and plot.
+    '''
     file_path = OUTPUT / f"{output.stem}.con" 
     wl, inc, em, atom, number = parse_file(file_path)
 
     inc = inc / wl
     em = em / wl
     
+    # TODO: make these dynamic
     xlim = (5e-7, 5e-2)
     ylim = (1e17, 1e50)
     x = wl
     xlabel = 'Wavelength (cm)'
     ylabel = 'Luminosity (erg/s)'
 
-    # plotting
     fig, ax = plt.subplots(figsize=(6, 4.5))
     ax.plot(x, em, '-', lw=0.8, zorder=1, label='Emission')
     ax.plot(x, inc, '--', lw=1.2, zorder=2, label='Incident Flux')
@@ -338,7 +343,7 @@ def run():
     types = get_types()
     create_runfolder_and_sed(outputs)
     create_input(outputs, radii, temps, masses, types)
-    # multithreads the computing, change the processes= to the number of cores you have
+
     n = mp.cpu_count()
     with ctx.Pool(processes=n) as pool:
         pool.map(process, outputs)

@@ -31,17 +31,19 @@ INPUT_TEMPLATE = Template(
 )
 
 def make_inputs(Teff: float, logg: float, mass: float):
-    # makes a folder with the auto folder where this run will live
+    # Make a folder within the RUNS directory where this run will live
     run_dir = RUNS / f"{Teff}_{logg}_{mass}"
     run_dir.mkdir(parents=True, exist_ok=True)
     STEPS = {
-        '1.5': ('T', 'T', '100', ''),
+        '1.5': ('T', 'T', '100', ''), # TODO: explain arguments
         '2.5': ('F', 'F', '100', _TLUSTY_RUNS / 'params.p'),
         '3.5': ('F', 'F', '0', _TLUSTY_RUNS / 'params.p'),
     }
-    # creates the three files for each step in a tlusty run
+
+    # Create the three files for the three steps in a tlusty run
     for suffix, (lte_flag, ltgray_flag, ilvlin_val, params) in STEPS.items():
         # adjusting parameters based on inputs
+        # TODO: source?
         if suffix == '2.5' and Teff < 12000:
             params = ''
         if suffix == '3.5' and Teff < 12000:
@@ -57,9 +59,7 @@ def make_inputs(Teff: float, logg: float, mass: float):
         file_path = run_dir / suffix
         file_path.write_text(content)
 
-
 def process(T, g, m):
-    # changes directory to the correct folder, then runs the three commands consecutively
     workdir = RUNS / f'{T}_{g}_{m}'
     cmd1 = [RTLUSTY, "1"]
     cmd2 = [RTLUSTY, "2", "1"]
@@ -67,12 +67,14 @@ def process(T, g, m):
     for step, args in enumerate([( "1", ), ("2","1"), ("3","2")], start=1):
         subprocess.run([RTLUSTY, *args], cwd=workdir, check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    # moves final output file and deletes the temporary folder
+    # Move output to output dir and delete temporary folder
     shutil.move(RUNS / f'{T}_{g}_{m}/3.13', OUTPUT / f'{T}_{g}_{m}.sed')
     shutil.rmtree(RUNS / f'{T}_{g}_{m}')
 
-# packages the input maker and processer together
 def create(T, g, m):
+    '''
+    Package the input maker and processor together.
+    '''
     run_dir = RUNS / f"{T}_{g}_{m}"
     if run_dir.exists():
         return
@@ -80,7 +82,6 @@ def create(T, g, m):
     process(T, g, m)
 
 def graph():
-    # manipulates outputs to be graphed, changes frequency to wavlength and into sci. not.
     def load_and_compute(path):
         with open(path,'r') as f:
             lines = [l.replace('D','e') for l in f]
@@ -90,11 +91,10 @@ def graph():
         data = np.loadtxt(tmp, usecols=(0,1))
         hz, Hn = data[:,0], data[:,1]
         lam = SPEED_OF_LIGHT / hz
-        # multiplies by 4pi because tlusty gives output in eddington flux, which divides by 4pi for some reason
-        F = Hn * (SPEED_OF_LIGHT / lam**2) * 4 * math.pi
+        F = Hn * (SPEED_OF_LIGHT / lam**2) * 4 * math.pi # 4pi factor is tlusty convention
         return lam, F
 
-    # pairs each run with its effective T and log(g)
+    # Pair each run with its effective T and log(g)
     file_paths, temps, loggs, masses = [], [], [], []
     for item in os.listdir(OUTPUT):
         if item == '.DS_Store':
@@ -106,51 +106,53 @@ def graph():
         if os.path.isfile(full_path):
             file_paths.append(full_path)
 
-    # orders each output by increasing temp
+    # Order outputs by increasing temperature
     data = list(zip(temps, loggs, masses, file_paths))
     data.sort(key=lambda x: (x[0], x[2]))
     temps, loggs, masses, file_paths = zip(*data)
 
-    # plots all the files
+    # Plot all files
     for i, (p, T, g, m) in enumerate(zip(file_paths, temps, loggs, masses)):
         plt.figure(figsize=(8,6))
-        lam, F = load_and_compute(p)
-        style = '-'             
-        plt.loglog(lam, F, linestyle=style, label=f'T={T}K log g={g}')
-        # integrates the flux and compares to the stefan-boltzman to check if correct
+        lam, F = load_and_compute(p)        
+        plt.loglog(lam, F, ls='-', label=f'T={T}K log g={g}')
+        # Compute bolometric flux and check against Stefan-Boltzmann law
+        # TODO: isolate this to separate function
         integ = np.trapezoid(F, x=lam)
-        print(f'T={T} log g={g} → ∫F dλ={integ:.3e} σT⁴={SIGMA_SB*T**4:.3e}')
+        print(f'T={T} log g={g} → ∫F dλ={integ:.3e} σT⁴={SIGMA_SB*T**4:.3e}') # TODO: latexify
+
         plt.xlabel('Wavelength λ (cm)')
         plt.ylabel('Flux (erg s⁻¹ cm⁻² cm⁻¹)')
-        type = 'AC'
         if T == 51000:
             type = 'Capture'
+        else:
+            type = 'AC'
         plt.title(f'1e{m} {type} Dark Star')
         plt.grid(True, which='both', ls='--')
-        # saves plots to folder
+
         plt.savefig(PLOTS / f"{T}_{g}_{m}.png", dpi=300, bbox_inches="tight")
         plt.close()
 
 def read_input(filename):
-    # grabs the input file and reads the temps and log(g)s
+    '''
+    Read the input file and extract temperature, log(g) and mass
+    '''
     filename = os.path.join(INPUT, filename)
     with open(filename, 'r') as file:
         content = file.readlines()
     temps, loggs, masses = content[0], content[1], content[2]
 
-    # cleans up the temps and log(g)s
     temps = list(map(float, temps.split()))
     loggs = list(map(float, loggs.split()))
     masses = list(map(float, masses.split()))
                 
     return temps, loggs, masses
 
-# all the functions together
 def run(input_file):
     Teff, logg, mass = read_input(input_file)
     #Teff, logg = do_Cap(Teffc, loggc)
     data = list(zip(Teff, logg, mass))
-    # multithreads the computing, change the processes= to the number of cores you have
+
     n = mp.cpu_count()
     with ctx.Pool(processes=n) as pool:
         pool.starmap(create, data)
