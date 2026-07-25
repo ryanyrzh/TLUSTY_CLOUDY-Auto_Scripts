@@ -26,41 +26,9 @@ INPUT = _TLUSTY_RUNS / "auto_input"
 OUTPUT = _TLUSTY_RUNS / "auto_output"
 PLOTS = _TLUSTY_RUNS / "plots"
 
-# template for the input files needed by tlusty
-INPUT_TEMPLATE = Template("""\
-$Teff $logg       ! TEFF, GRAV
-$lte $ltgray      ! LTE, LTGRAY
-'$p' ! general optional parameters
-*-----------------------------------------------------------------
-* frequencies
-1500      ! NFREAD
-*-----------------------------------------------------------------
-* data for atoms
-*
- 8                 ! NATOMS
-* mode abn modpf
-2   1   0
-2   0.083333   0
-0   0   0
-0   0   0
-0   0   0
-0   0   0
-0   0   0
-0   0   0
-*-----------------------------------------------------------------
-* data for ions
-*
-*iat    iz   nlevs  ilast ilvlin  nonstd typion  filei
-*
-   1     0     9      0    $ilm   0    ' H 1' './data/h1.dat'
-   1     1     1      1      0      0    ' H 2' ' '
-   2     0    14      0    $ilm   0    'He 1' './data/he1.dat'
-   2     1    14      0    $ilm   0    'He 2' './data/he2.dat'
-   2     2     1      1      0      0    'He 3' ' '
-   0     0     0     -1      0      0    '    ' ' '
-*
-* end
-""")
+INPUT_TEMPLATE = Template(
+    (Path(__file__).resolve().parent / "tlusty_input.template").read_text()
+)
 
 def make_inputs(Teff: float, logg: float, mass: float):
     # makes a folder with the auto folder where this run will live
